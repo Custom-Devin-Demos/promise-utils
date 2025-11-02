@@ -87,3 +87,78 @@ test('currys multiple args properly', async t => {
 
   await promiseUtils.retry(testFn, { maxAttempts: 1 })(expectedFirstArg, expectedSecondArg);
 });
+
+test('honors async isRetryable that returns true', async t => {
+  let count = 0;
+  const testFn = async () => {
+    if (count++ < 2) {
+      throw new Error('Retryable error');
+    }
+    return true;
+  };
+
+  const result = await promiseUtils.retry(testFn, {
+    maxAttempts: 3,
+    isRetryable: async err => {
+      await new Promise(resolve => setTimeout(resolve, 10)); // Simulate async check
+      return err.message === 'Retryable error';
+    },
+  })();
+
+  t.true(result);
+  t.is(count, 3);
+});
+
+test('honors async isRetryable that returns false', async t => {
+  let count = 0;
+  const testFn = async () => {
+    count++;
+    throw new Error('Non-retryable error');
+  };
+
+  await t.throwsAsync(
+    promiseUtils.retry(testFn, {
+      maxAttempts: 3,
+      isRetryable: async err => {
+        await new Promise(resolve => setTimeout(resolve, 10)); // Simulate async check
+        return err.message !== 'Non-retryable error';
+      },
+    })(),
+    /Non-retryable error/,
+  );
+
+  t.is(count, 1); // Should only attempt once
+});
+
+test('propagates errors from async isRetryable', async t => {
+  const testFn = async () => {
+    throw new Error('Original error');
+  };
+
+  await t.throwsAsync(
+    promiseUtils.retry(testFn, {
+      maxAttempts: 3,
+      isRetryable: async err => {
+        throw new Error('Predicate error');
+      },
+    })(),
+    /Predicate error/,
+  );
+});
+
+test('maintains backward compatibility with sync isRetryable', async t => {
+  let count = 0;
+  const testFn = async () => {
+    if (count++ === 0) {
+      throw new Error('Sync check error');
+    }
+    return true;
+  };
+
+  t.true(
+    await promiseUtils.retry(testFn, {
+      maxAttempts: 3,
+      isRetryable: err => err.message === 'Sync check error', // Sync function
+    })(),
+  );
+});

@@ -63,7 +63,15 @@ async function main() {
     )
   }
 
-  await promiseUtils.retry(flakyFunction, { maxAttempts: 3, delayMs: 150 })(flakyFunctionArgument);
+  await promiseUtils.retry(flakyFunction, {
+    maxAttempts: 3,
+    delayMs: 150,
+    isRetryable: async (err) => {
+      // Check external service to determine if error is retryable
+      const status = await checkServiceStatus();
+      return status.isRetryable && err.code === 'ECONNRESET';
+    }
+  })(flakyFunctionArgument);
 
   await promiseUtils.timeout(longFunction, 60 * MS_IN_SECOND)(longFunctionArgument);
 }
