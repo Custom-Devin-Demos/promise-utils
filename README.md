@@ -9,6 +9,16 @@ Promise-utils is a dependency-free JavaScript/TypeScript library that
 provides Lodash-like utility functions for dealing with native ES6
 promises.
 
+## Features
+
+- **Controlled Concurrency**: Process collections with configurable parallelism (`map`, `mapLimit`, `mapSeries`)
+- **Robust Error Handling**: Aggregate errors from multiple operations (`settleAll`, `all`)
+- **Fault Tolerance with Async Predicates**: Retry transient failures with synchronous or asynchronous retry logic (`retry`, `until`)
+  - The `isRetryable` predicate now supports async functions, enabling dynamic retry decisions based on external services, database queries, or other async operations
+  - Maintains full backward compatibility with synchronous predicates
+- **Performance Optimization**: Cache async operation results with TTL support (`memoize`)
+- **Flow Control**: Add delays, timeouts, and event loop management (`delay`, `timeout`, `immediate`)
+
 ## Installation
 
 ```
@@ -63,7 +73,15 @@ async function main() {
     )
   }
 
-  await promiseUtils.retry(flakyFunction, { maxAttempts: 3, delayMs: 150 })(flakyFunctionArgument);
+  await promiseUtils.retry(flakyFunction, {
+    maxAttempts: 3,
+    delayMs: 150,
+    isRetryable: async (err) => {
+      // Check external service to determine if error is retryable
+      const status = await checkServiceStatus();
+      return status.isRetryable && err.code === 'ECONNRESET';
+    }
+  })(flakyFunctionArgument);
 
   await promiseUtils.timeout(longFunction, 60 * MS_IN_SECOND)(longFunctionArgument);
 }
