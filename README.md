@@ -9,6 +9,16 @@ Promise-utils is a dependency-free JavaScript/TypeScript library that
 provides Lodash-like utility functions for dealing with native ES6
 promises.
 
+## Features
+
+- **Controlled Concurrency**: Process collections with configurable parallelism (`map`, `mapLimit`, `mapSeries`)
+- **Robust Error Handling**: Aggregate errors from multiple operations (`settleAll`, `all`)
+- **Fault Tolerance with Async Predicates**: Retry transient failures with synchronous or asynchronous retry logic (`retry`, `until`)
+  - The `isRetryable` predicate now supports async functions, enabling dynamic retry decisions based on external services, database queries, or other async operations
+  - Maintains full backward compatibility with synchronous predicates
+- **Performance Optimization**: Cache async operation results with TTL support (`memoize`)
+- **Flow Control**: Add delays, timeouts, and event loop management (`delay`, `timeout`, `immediate`)
+
 ## Installation
 
 ```
